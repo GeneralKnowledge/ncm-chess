@@ -1,0 +1,16 @@
+{
+ "n": 60000,
+ "n_val": 10067,
+ "change_rate": 0.41368333333333335,
+ "D_val_auc": 0.7820736307312438,
+ "top_prior_auc": 0.7644800440188136,
+ "top_prior_direction": "-",
+ "prior_gap_auc": 0.755825787579965,
+ "prior_gap_direction": "-",
+ "entropy_auc": 0.7338045551669683,
+ "entropy_direction": "+",
+ "uncertainty_auc": 0.5539809961613579,
+ "uncertainty_direction": "-",
+ "abs_value_auc": 0.5540612963605641,
+ "abs_value_direction": "+"
+}

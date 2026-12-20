@@ -35,7 +35,8 @@ def think(spec, board, budget):
     if spec[0] == "net":
         if len(spec) > 3:  # X1d: effort policy overrides the stage budget
             from .effort import search_kwargs
-            mv, rec = e.search(board, **search_kwargs(spec[3]))
+            pol = dict(spec[3], _net=e.net)
+            mv, rec = e.search(board, **search_kwargs(pol))
             rec["engine"] = spec[3]["label"]
             return mv, rec
         return e.search(board, **budget)

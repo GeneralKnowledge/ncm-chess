@@ -20,4 +20,24 @@ def search_kwargs(policy: dict) -> dict:
     if kind == "U":
         s, lo, hi = policy["scale"], policy["min"], policy["max"]
         return dict(budget_fn=lambda b, rr: min(hi, max(lo, round(s * rr[3]))))
+    if kind in ("KD", "KP"):
+        from .dchead import Head, root_embedding, root_stats
+        sc, lo, hi = policy["scale"], policy["min"], policy["max"]
+        if kind == "KP":
+            fn = lambda b, rr: min(hi, max(lo, round(sc * root_stats(rr)[2])))  # noqa: E731
+        else:
+            head = _head(policy["head"])
+            net = policy["_net"]
+            fn = lambda b, rr: min(hi, max(lo, round(sc * head(root_embedding(net, b), root_stats(rr)))))  # noqa: E731
+        return dict(budget_fn=fn, smart_prune=True)
     raise ValueError(kind)
+
+
+_HEADS = {}
+
+
+def _head(path):
+    from .dchead import Head
+    if path not in _HEADS:
+        _HEADS[path] = Head(path)
+    return _HEADS[path]
