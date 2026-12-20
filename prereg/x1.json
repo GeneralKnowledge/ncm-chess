@@ -1,0 +1,54 @@
+{
+  "experiment": "X1 general vs specialists vs hybrid (NCM Chess v2)",
+  "approved": "user, decision card 2026-12-20T17:44:50Z: X1a-X1c on cloud CPU (X1d effort controller NOT approved)",
+  "frozen_at": "before any X1 training or game",
+  "plan_doc": "https://claude.ai/artifact/6yiYd4FUgV3AdhCBBjzMnE",
+  "independence": "No D1 code, data, nets or labels. No Stockfish labels. Stockfish only as a measured opponent (anchor).",
+  "data": {
+    "source": "huggingface Lichess/standard-chess-games (CC0), year=2025 month=01 shards 0,15,30,45,60",
+    "filter": "both Elo >= 2000, Termination Normal, base time >= 180 s",
+    "split": "by game: md5(Site) % 100: 0-1 test, 2-3 val, 4 book, 5-99 train",
+    "positions": "up to 8 per game, plies >= 10, sampled with game-seeded RNG",
+    "frame": "side to move is always white (board mirrored when black to move); labels computed on the mirrored board",
+    "targets_main": "policy = move played; value = game result W/D/L from side to move; error head = predicts squared error of own value (Lc0 ValueErrorLoss style, no gradient into value)",
+    "targets_aux": {
+      "tactics": "T1 attacked squares (64) + T2 hanging enemy pieces (64)",
+      "king": "T4 zone_attackers(5), escapes(9), open_files(4)",
+      "pawns": "T3 passed/isolated/doubled (3x64)",
+      "endgame": "moves-left bucket (8 classes) + value loss weight x2 when non-pawn material <= 13",
+      "positional": "mobility bucket of side to move and of opponent (8 classes each)"
+    },
+    "equal_signals": "every arm gets exactly the same main and auxiliary targets with the same loss weights; arms differ only in which module predicts them"
+  },
+  "arms": {
+    "G": "one MLP trunk -> policy (low-rank from x to), WDL value, error, all aux heads",
+    "Gs": "G with 8 value/error output stacks chosen by material class (4) x pawns on both wings (2), SFNNv20-style hard routing",
+    "S": "5 specialists (tactics, king, pawns, endgame, positional), each owns its aux heads; dense learned softmax gate over all 5 embeddings -> shared policy/value/error heads; no messages",
+    "Hn": "S with sparse top-2 gate (only 2 specialists run at inference); no messages",
+    "H": "Hn plus one round of messages: each active specialist emits 16 floats after layer 1, the others read their sum; budget 2 x 16 fp16 = 512 bits per position"
+  },
+  "budget": "parameters within +-3% of G (about 1.1M); same data, epochs, batch, optimiser, schedule; training seeds 1 (games) and 2 (static noise only)",
+  "search": "same batched PUCT for all arms (cpuct 1.5, batch 8 with virtual loss, no noise, most-visited move); games capped at 300 plies (draw); adjudication only if both sides' root value > 0.9 for the same side for 6 consecutive plies",
+  "stages": {
+    "X1a": "static on test split: policy top-1, WDL loss, error-head calibration (Spearman of predicted vs actual error), aux scores. Screening only: no arm promoted or dropped",
+    "X1b": "games at equal nodes: 200 nodes per move",
+    "X1c": "games at equal wall-clock: 0.15 s per move, all arms on the same machine, 1 thread each, concurrency 4"
+  },
+  "pairings": {
+    "P1": "S vs Gs (gate: specialisation)",
+    "P2": "H vs Gs (gate: hybrid)",
+    "P3": "H vs Hn (communication)",
+    "P4": "Gs vs G (cheap routing)",
+    "P5": "Hn vs S (sparse vs dense)"
+  },
+  "games": "200 opening pairs (400 games) per pairing per stage; openings = positions after 8 plies from book-split games, unique, drawn with seed 1010001 (X1b) and 1010002 (X1c); colours reversed within a pair",
+  "anchor": "each arm (seed-1 net) plays 50 pairs vs Stockfish 18 at a fixed node count chosen once from a G-only calibration so G scores 25-75%; reported, not gated",
+  "statistics": "Elo from pentanomial pair scores, 95% normal CI; Holm across P1 and P2 within each stage",
+  "decision_rules": {
+    "specialisation_helps": "S or H beats Gs in X1c with Holm-adjusted lower 95% bound > 0 Elo",
+    "communication_helps": "H beats Hn in X1c with lower 95% bound > 0",
+    "equal_nodes_only": "a win at X1b that fails at X1c is reported as 'stronger per node, not per second'",
+    "null": "otherwise 'not demonstrated'; no retuning of a losing arm after the fact"
+  },
+  "decision_records": "every engine move in X1b/X1c writes JSONL: top-5 candidates (prior, visits, Q), root uncertainty, gate weights / chosen specialists, nodes, time, best-move changes during search, game result"
+}
