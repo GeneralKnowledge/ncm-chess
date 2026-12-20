@@ -1,0 +1,29 @@
+{
+  "stage": "C0",
+  "spec": "NCM Chess research specification (Neural Cognitive Models), Claude Doc https://claude.ai/artifact/W3YQMeirAQPC2xnKsGA5qf, scope frozen 2026-12-20",
+  "written_before_runs": "2026-12-20",
+  "families": ["T1", "T2", "T3", "T4", "T5", "T6"],
+  "datasets": {
+    "sizes": {"train": 40000, "val": 5000, "test": 10000},
+    "split_seed_streams": {"train": 1000000, "val": 2000000, "test": 3000000},
+    "disjoint_splits": "by position identity (board, side to move, castling, en passant)",
+    "balanced": {"T2": "mate_in_1 = 25% of positions", "T6": "equal thirds of the material classes"}
+  },
+  "gate_1_labels": {
+    "rule": "0 mismatches between stored labels and an independent recomputation on the first 10,000 test positions of every family; T5 also exhaustively against Syzygy WDL over every legal KQK/KRK/KPK position in both colours",
+    "on_failure": "the family is not used until the cause is found and fixed; the gate is re-run in full"
+  },
+  "gate_2_baselines": {
+    "b0": "best constant predictor from training-label frequencies",
+    "primary_metric": "mean over heads of micro-F1 (multilabel heads) or balanced accuracy (class heads), on the test split",
+    "rule": "B1 trained with 5 seeds per family; the noise floor (sd and 95% CI half-width of the primary metric) is recorded for every family and becomes the smallest difference later stages may call real at 5 seeds"
+  },
+  "b1": {
+    "input": "planes (12x64 piece planes + side to move + 4 castling bits = 773)",
+    "architecture": "MLP 773 -> h -> h -> outputs, ReLU, h sized for about 250,000 parameters",
+    "seeds": [1, 2, 3, 4, 5],
+    "recipe": {"epochs": 30, "batch": 256, "lr": 0.001, "weight_decay": 0.0, "select": "best val primary"}
+  },
+  "compute": "cloud CPU (4 vCPU); no GPU, no laptop, no D1 code or data",
+  "instruments": "Syzygy 3-piece WDL tables (KQvK, KRvK, KPvK) used only to check T5 labels"
+}

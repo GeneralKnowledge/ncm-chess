@@ -1,0 +1,43 @@
+{
+  "family": "T3",
+  "title": "Pawn structure",
+  "version": "1",
+  "heads": {
+    "passed": [
+      "multilabel",
+      64
+    ],
+    "isolated": [
+      "multilabel",
+      64
+    ],
+    "doubled": [
+      "multilabel",
+      64
+    ]
+  },
+  "sizes": {
+    "train": 40000,
+    "val": 5000,
+    "test": 10000
+  },
+  "split_seeds": {
+    "test": 3000000,
+    "val": 2000000,
+    "train": 1000000
+  },
+  "chunk": 500,
+  "code": "uncommitted",
+  "seconds": 55.8,
+  "label_rates": {
+    "passed": {
+      "positives_per_position": 1.14765
+    },
+    "isolated": {
+      "positives_per_position": 2.222675
+    },
+    "doubled": {
+      "positives_per_position": 1.106125
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "family": "T1",
+  "title": "Geometry",
+  "version": "1",
+  "heads": {
+    "attacked": [
+      "multilabel",
+      64
+    ]
+  },
+  "sizes": {
+    "train": 40000,
+    "val": 5000,
+    "test": 10000
+  },
+  "split_seeds": {
+    "test": 3000000,
+    "val": 2000000,
+    "train": 1000000
+  },
+  "chunk": 500,
+  "code": "uncommitted",
+  "seconds": 56.8,
+  "label_rates": {
+    "attacked": {
+      "positives_per_position": 29.754825
+    }
+  }
+}
