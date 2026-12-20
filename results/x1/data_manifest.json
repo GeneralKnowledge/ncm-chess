@@ -1,0 +1,36 @@
+{
+ "shards": [
+  "/tmp/lichess/s0.parquet",
+  "/tmp/lichess/s1.parquet",
+  "/tmp/lichess/s2.parquet",
+  "/tmp/lichess/s3.parquet",
+  "/tmp/lichess/s4.parquet"
+ ],
+ "games": {
+  "train": 345445,
+  "val": 7238,
+  "test": 7239,
+  "book": 3574
+ },
+ "positions": {
+  "train": 2266716,
+  "val": 47888,
+  "test": 47948
+ },
+ "wdl_train": [
+  1036262,
+  170308,
+  1060146
+ ],
+ "wdl_val": [
+  21822,
+  3662,
+  22404
+ ],
+ "wdl_test": [
+  21870,
+  3971,
+  22107
+ ],
+ "book_unique": 1915
+}

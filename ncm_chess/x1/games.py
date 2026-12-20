@@ -1,0 +1,111 @@
+"""Paired games between two X1 engines (or an engine and a UCI anchor), with decision records."""
+from __future__ import annotations
+
+import json
+import random
+from multiprocessing import Pool
+from pathlib import Path
+
+import chess
+import chess.engine
+
+from .infer import Net
+from .search import Engine
+
+MAX_PLIES = 300
+ADJ_V, ADJ_PLIES = 0.9, 6
+
+_ENG = {}
+
+
+def get_engine(spec):
+    """spec: ('net', arm, path) or ('uci', path, nodes)."""
+    key = json.dumps(spec)
+    if key not in _ENG:
+        if spec[0] == "net":
+            _ENG[key] = Engine(Net(spec[1], spec[2]), spec[1])
+        else:
+            _ENG[key] = chess.engine.SimpleEngine.popen_uci(spec[1])
+            _ENG[key].configure({"Threads": 1, "Hash": 16})
+    return _ENG[key]
+
+
+def think(spec, board, budget):
+    e = get_engine(spec)
+    if spec[0] == "net":
+        return e.search(board, **budget)
+    limit = chess.engine.Limit(nodes=spec[2])
+    r = e.play(board, limit, info=chess.engine.INFO_SCORE)
+    sc = r.info.get("score")
+    v = None
+    if sc is not None:
+        v = sc.relative.wdl(model="sf").expectation() * 2 - 1
+    return r.move, dict(engine="anchor", move=r.move.uci(), search_value=v)
+
+
+def play(args):
+    gid, opening, white, black, budget, recdir = args
+    board = chess.Board(opening)
+    specs = {chess.WHITE: white, chess.BLACK: black}
+    recs = []
+    streak_side, streak = None, 0
+    result, reason = None, None
+    while True:
+        if board.is_game_over(claim_draw=True):
+            o = board.outcome(claim_draw=True)
+            result = "1-0" if o.winner is True else "0-1" if o.winner is False else "1/2-1/2"
+            reason = o.termination.name
+            break
+        if board.ply() >= MAX_PLIES:
+            result, reason = "1/2-1/2", "MAX_PLIES"
+            break
+        mv, rec = think(specs[board.turn], board, budget)
+        rec["ply"] = board.ply()
+        recs.append(rec)
+        v = rec.get("search_value")
+        if v is not None:
+            winner = board.turn if v > ADJ_V else (not board.turn) if v < -ADJ_V else None
+            if winner is not None and winner == streak_side:
+                streak += 1
+            else:
+                streak_side, streak = winner, (1 if winner is not None else 0)
+            if streak >= ADJ_PLIES:
+                result = "1-0" if winner == chess.WHITE else "0-1"
+                reason = "ADJUDICATED"
+                break
+        board.push(mv)
+    if recdir:
+        with open(Path(recdir) / f"{gid}.jsonl", "w") as f:
+            for r in recs:
+                r["game_result"] = result
+                f.write(json.dumps(r) + "\n")
+    return dict(gid=gid, opening=opening, white=white[1] if white[0] == "net" else "anchor",
+                black=black[1] if black[0] == "net" else "anchor", result=result, reason=reason, plies=board.ply())
+
+
+def match(a, b, openings, budget, out_jsonl, recdir=None, workers=4):
+    """Each opening played twice, colours reversed. a, b are engine specs."""
+    Path(out_jsonl).parent.mkdir(parents=True, exist_ok=True)
+    if recdir:
+        Path(recdir).mkdir(parents=True, exist_ok=True)
+    done = set()
+    if Path(out_jsonl).exists():
+        done = {json.loads(l)["gid"] for l in open(out_jsonl)}
+    jobs = []
+    for i, op in enumerate(openings):
+        for c in (0, 1):
+            gid = f"{i:04d}-{c}"
+            if gid in done:
+                continue
+            w, bl = (a, b) if c == 0 else (b, a)
+            jobs.append((gid, op, w, bl, budget, recdir))
+    with Pool(workers) as pool, open(out_jsonl, "a") as f:
+        for r in pool.imap_unordered(play, jobs):
+            f.write(json.dumps(r) + "\n")
+            f.flush()
+
+
+def pick_openings(seed: int, n: int, book="data/x1/book.txt"):
+    lines = [l.strip() for l in open(book) if l.strip()]
+    rng = random.Random(seed)
+    return [l + " 0 5" for l in rng.sample(lines, n)]

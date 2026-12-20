@@ -1,0 +1,11 @@
+{"gid": "0001-1", "opening": "rnbqkb1r/p2ppp1p/5np1/1ppP4/2P5/4P3/PP3PPP/RNBQKBNR w KQkq - 0 5", "white": "Gs", "black": "S", "result": "1-0", "reason": "ADJUDICATED", "plies": 49}
+{"gid": "0000-1", "opening": "r2qkbnr/pp1npppp/8/2ppPb2/3P4/2P5/PP3PPP/RNBQKBNR w KQkq - 0 5", "white": "Gs", "black": "S", "result": "0-1", "reason": "ADJUDICATED", "plies": 58}
+{"gid": "0001-0", "opening": "rnbqkb1r/p2ppp1p/5np1/1ppP4/2P5/4P3/PP3PPP/RNBQKBNR w KQkq - 0 5", "white": "S", "black": "Gs", "result": "0-1", "reason": "ADJUDICATED", "plies": 63}
+{"gid": "0000-0", "opening": "r2qkbnr/pp1npppp/8/2ppPb2/3P4/2P5/PP3PPP/RNBQKBNR w KQkq - 0 5", "white": "S", "black": "Gs", "result": "1-0", "reason": "ADJUDICATED", "plies": 73}
+{"gid": "0002-1", "opening": "rnb1kb1r/pp2pppp/1qp2n2/3p4/3P1B2/2P2N2/PP2PPPP/RN1QKB1R w KQkq - 0 5", "white": "Gs", "black": "S", "result": "1-0", "reason": "CHECKMATE", "plies": 27}
+{"gid": "0002-0", "opening": "rnb1kb1r/pp2pppp/1qp2n2/3p4/3P1B2/2P2N2/PP2PPPP/RN1QKB1R w KQkq - 0 5", "white": "S", "black": "Gs", "result": "1-0", "reason": "CHECKMATE", "plies": 63}
+{"gid": "0003-0", "opening": "rnbqkb1r/pp3ppp/4pn2/2pp4/3P4/5NP1/PPP1PPBP/RNBQK2R w KQkq - 0 5", "white": "S", "black": "Gs", "result": "0-1", "reason": "ADJUDICATED", "plies": 54}
+{"gid": "0003-1", "opening": "rnbqkb1r/pp3ppp/4pn2/2pp4/3P4/5NP1/PPP1PPBP/RNBQK2R w KQkq - 0 5", "white": "Gs", "black": "S", "result": "0-1", "reason": "ADJUDICATED", "plies": 54}
+{"gid": "0004-0", "opening": "rn1qkb1r/pbpp1ppp/1p2pn2/8/3P4/3BPN2/PPP2PPP/RNBQK2R w KQkq - 0 5", "white": "S", "black": "Gs", "result": "0-1", "reason": "ADJUDICATED", "plies": 68}
+{"gid": "0005-0", "opening": "r1b1kbnr/ppp2ppp/2n5/3qp3/8/5N1P/PPPP1PP1/RNBQKB1R w KQkq - 0 5", "white": "S", "black": "Gs", "result": "0-1", "reason": "CHECKMATE", "plies": 38}
+{"gid": "0005-1", "opening": "r1b1kbnr/ppp2ppp/2n5/3qp3/8/5N1P/PPPP1PP1/RNBQKB1R w KQkq - 0 5", "white": "Gs", "black": "S", "result": "0-1", "reason": "CHECKMATE", "plies": 46}
