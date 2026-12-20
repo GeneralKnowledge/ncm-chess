@@ -104,3 +104,45 @@ def build(family: str, sizes: dict[str, int], out_dir: Path, workers: int = 4) -
 def load(family: str, data_dir: Path):
     z = np.load(data_dir / f"{family}.npz")
     return {k: z[k] for k in z.files}
+
+
+SHIFT = {"min_plies": 101, "max_plies": 160, "aggressive_share": 0.0, "seed": 4_000_000}
+
+
+def _shift_chunk(args):
+    from . import positions
+
+    positions.MIN_PLIES, positions.MAX_PLIES = SHIFT["min_plies"], SHIFT["max_plies"]
+    positions.AGGRESSIVE_SHARE = SHIFT["aggressive_share"]
+    return _chunk(args)
+
+
+def build_shifted(family: str, n: int, data_dir: Path, workers: int = 4) -> dict:
+    """A test set from a different position distribution: long uniform-random
+    playouts (101-160 plies, no capture/check preference), so later-game
+    material and structure than training. Disjoint from the family's splits."""
+    f = FAMILIES[family]
+    d = load(family, data_dir)
+    seen = {" ".join(x.split(" ")[:4]) for s in ("train", "val", "test") for x in d[f"{s}/fen"]}
+    fens, labels, chunk_id = [], [], 0
+    t0 = time.time()
+    with Pool(workers) as pool:
+        while len(fens) < n:
+            k = max(1, -(-(n - len(fens)) // CHUNK))
+            jobs = [(family, SHIFT["seed"] + chunk_id + i, CHUNK) for i in range(k)]
+            chunk_id += k
+            for cf, cl, _ in pool.map(_shift_chunk, jobs):
+                for fen, lab in zip(cf, cl):
+                    key = " ".join(fen.split(" ")[:4])
+                    if key in seen or len(fens) >= n:
+                        continue
+                    seen.add(key)
+                    fens.append(fen)
+                    labels.append(lab)
+    arrays = {"shifted/fen": np.array(fens)}
+    for head, (kind, _) in f.heads.items():
+        arrays[f"shifted/{head}"] = np.array([lab[head] for lab in labels],
+                                             dtype=np.uint8 if kind == "multilabel" else np.int64)
+    np.savez_compressed(data_dir / f"{family}-shifted.npz", **arrays)
+    return {"family": family, "n": len(fens), "profile": SHIFT, "seconds": round(time.time() - t0, 1),
+            "generator_sha256_16": source_hash()}

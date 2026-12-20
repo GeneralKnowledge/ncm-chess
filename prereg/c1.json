@@ -1,0 +1,36 @@
+{
+  "stage": "C1",
+  "written_before_runs": "2026-12-20",
+  "approved": "user 2026-12-20 13:31Z: about three hours of cloud CPU; no GPU, no C2, no scope expansion",
+  "question": "How should a model see a chess position? H1a: relational encodings learn the concept families with fewer examples than planes at equal parameters. H1b: no single encoding is best on every family.",
+  "encodings": {
+    "E1": "planes (773 one-hot) -> MLP; identical in shape to B1",
+    "E2": "piece tokens (type, colour, square) + global token -> 2-layer transformer, d=32",
+    "E3": "square graph: 64 nodes, fixed geometric edges (lines, diagonals, knight, king step, pawn-capture directions), 3 message-passing layers, d=16; no occupancy-dependent or attack edges",
+    "E4": "relation tokens: E2 plus a learned attention bias per geometric relation between the two pieces' squares"
+  },
+  "budget": "every model ~250,000 parameters (readout width solved per model); same recipe and number of training steps; inference FLOPs reported, not equalised",
+  "recipe": {"epochs": 30, "batch": 256, "lr": 0.001, "weight_decay": 0.0, "select": "best val primary"},
+  "seeds": {
+    "E1_all_families": [1, 2, 3, 4, 5],
+    "E2_E4_T6": [1, 2, 3, 4, 5],
+    "E2_E4_T1_to_T5": [1, 2, 3],
+    "reason": "five seeds everywhere would take about 5 hours; T6 is the primary composite result and keeps all five"
+  },
+  "t6_combinations": {
+    "B2_all": "E1+E2+E3+E4 in one network (small encoders, shared readout), 250,000 parameters",
+    "B2_leave_one_out": "B2 without each encoding in turn, same 250,000 budget: the drop when an encoding is removed is its contribution inside the combination",
+    "B3_late_fusion_equal": "four separately trained small single-encoding models of ~62,500 parameters each; probabilities averaged (250,000 total, no communication)",
+    "B3_late_fusion_reference": "average of the four full-size single-encoding T6 models (1,000,000 parameters; NOT equal budget, reference only)",
+    "seeds": [1, 2, 3]
+  },
+  "measures": {
+    "representation": "test primary score; paired difference vs E1 by seed with 95% t interval",
+    "sample_efficiency": "from the validation curve: training examples seen until validation reaches 90% of the best final score of any encoding on that family; and area under the validation curve",
+    "stability": "seed-to-seed sd of the test score; mean absolute epoch-to-epoch change of the validation score after epoch 5",
+    "generalisation": "train-subset minus test score (gap), and test minus shifted-test score (shift drop). Shifted sets: 5,000 positions per family from 101-160-ply uniform-random playouts, disjoint from all splits; T5 has none",
+    "h1b": "an encoding 'wins' a family only if its mean exceeds every other encoding's mean by more than the paired 95% interval"
+  },
+  "learning_curves": "separate, exploratory: seed 1, 60 epochs, every encoding on T1 and T3 (families still improving at 30 epochs in C0). Reported apart; the 30-epoch comparison stays primary",
+  "not_done": "no tuning of any encoding after seeing results; no probes beyond what the report lists"
+}
