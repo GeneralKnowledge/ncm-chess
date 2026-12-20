@@ -1,0 +1,62 @@
+{
+  "T1": {
+    "family": "T1",
+    "n": 5000,
+    "profile": {
+      "min_plies": 101,
+      "max_plies": 160,
+      "aggressive_share": 0.0,
+      "seed": 4000000
+    },
+    "seconds": 5.2,
+    "generator_sha256_16": "a7f5d7428c415daa"
+  },
+  "T3": {
+    "family": "T3",
+    "n": 5000,
+    "profile": {
+      "min_plies": 101,
+      "max_plies": 160,
+      "aggressive_share": 0.0,
+      "seed": 4000000
+    },
+    "seconds": 5.2,
+    "generator_sha256_16": "a7f5d7428c415daa"
+  },
+  "T4": {
+    "family": "T4",
+    "n": 5000,
+    "profile": {
+      "min_plies": 101,
+      "max_plies": 160,
+      "aggressive_share": 0.0,
+      "seed": 4000000
+    },
+    "seconds": 5.2,
+    "generator_sha256_16": "a7f5d7428c415daa"
+  },
+  "T2": {
+    "family": "T2",
+    "n": 5000,
+    "profile": {
+      "min_plies": 101,
+      "max_plies": 160,
+      "aggressive_share": 0.0,
+      "seed": 4000000
+    },
+    "seconds": 55.9,
+    "generator_sha256_16": "a7f5d7428c415daa"
+  },
+  "T6": {
+    "family": "T6",
+    "n": 5000,
+    "profile": {
+      "min_plies": 101,
+      "max_plies": 160,
+      "aggressive_share": 0.0,
+      "seed": 4000000
+    },
+    "seconds": 91.8,
+    "generator_sha256_16": "a7f5d7428c415daa"
+  }
+}
