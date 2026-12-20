@@ -39,6 +39,13 @@ Holm-adjusted one-sided p (first arm better): P1 1.0000, P2 1.0000.
 
 | Pairing | Question | First arm's Elo [95% CI] | Pairs | W-D-L (first arm) | Pentanomial 0..2 | Adjudicated |
 | --- | --- | --- | --- | --- | --- | --- |
+| P1 | specialisation (S vs Gs) | -205 [-246, -169] | 200 | 85-18-297 | [108, 16, 65, 2, 9] | 261 |
+| P2 | hybrid (H vs Gs) | -348 [-406, -302] | 200 | 40-15-345 | [150, 12, 33, 3, 2] | 275 |
+| P3 | communication (H vs Hn) | -41 [-73, -9] | 200 | 166-21-213 | [51, 14, 97, 7, 31] | 245 |
+| P4 | cheap routing (Gs vs G) | -26 [-61, +8] | 200 | 175-20-205 | [57, 6, 85, 14, 38] | 256 |
+| P5 | sparse vs dense (Hn vs S) | -92 [-127, -60] | 200 | 139-18-243 | [71, 12, 89, 6, 22] | 283 |
+
+Holm-adjusted one-sided p (first arm better): P1 1.0000, P2 1.0000.
 
 ## Decision records (all engine moves)
 
@@ -49,4 +56,9 @@ Holm-adjusted one-sided p (first arm better): P1 1.0000, P2 1.0000.
 | X1b | H | 31073 | 203 | 0.078 | 32.7% | 0.152 |
 | X1b | Hn | 31113 | 202 | 0.058 | 34.4% | 0.142 |
 | X1b | S | 27791 | 202 | 0.098 | 32.1% | 0.145 |
+| X1c | G | 13439 | 534 | 0.152 | 41.1% | 0.154 |
+| X1c | Gs | 39260 | 524 | 0.152 | 39.0% | 0.143 |
+| X1c | H | 27817 | 536 | 0.152 | 41.4% | 0.157 |
+| X1c | Hn | 28444 | 546 | 0.152 | 43.1% | 0.148 |
+| X1c | S | 26546 | 517 | 0.152 | 41.0% | 0.147 |
 
