@@ -34,4 +34,4 @@ At 0.15 s per move every arm searched 517 to 546 nodes. Network inference is 50 
 - One training recipe (4 epochs) for all arms. Specialists might do better with longer training or a different design, such as a shared trunk with specialist heads, or a gate with stronger balancing. That would be a new pre-registered arm, not a retune of this one.
 - The pawn-structure auxiliary task barely learned in any arm (micro-F1 0.00 to 0.07). The auxiliary signal was too weak to make the pawn specialist a pawn specialist.
 - No external anchor: running Ethereal as a fixed opponent was blocked in this session, so strength is relative between arms only.
-- Games are short and mostly adjudicated (median about 60 plies, about 66% adjudicated by the pre-registered rule), as expected for nets this small.
+- Games are short and mostly adjudicated (mean 75 to 80 plies, 66 to 68% adjudicated by the pre-registered rule), as expected for nets this small.
