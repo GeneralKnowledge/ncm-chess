@@ -30,7 +30,7 @@ TRAIN_EVAL = 5000  # train positions scored at the end for the train-test gap
 def features(family: str, data_dir: Path) -> dict:
     cache = data_dir / f"feat-{family}.pt"
     if cache.exists():
-        return torch.load(cache)
+        return torch.load(cache, weights_only=False)  # our own cache file
     d = load(family, data_dir)
     splits = {"train": d, "val": d, "test": d}
     sh = data_dir / f"{family}-shifted.npz"

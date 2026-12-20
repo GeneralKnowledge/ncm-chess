@@ -211,11 +211,20 @@ def main():
         order = sorted(alone, key=lambda e: -alone[e])
         best_single = order[0] if order else None
         vs_best = fmt_diff(paired(all_t, {s: r["test"]["primary"] for s, r in main_runs[("T6", best_single)].items()})) if best_single else "–"
+        b3 = fused("b3_member", ENC, [1, 2, 3], True, "test")
+        best_t = {s: r["test"]["primary"] for s, r in main_runs[("T6", best_single)].items()}
+        L_extra = ["", "Paired comparisons (seeds 1-3):", "",
+                   f"- B3 late fusion (equal parameters) minus B2 all-in-one: {fmt_diff(paired(b3, all_t))}",
+                   f"- B3 late fusion minus best single encoding ({best_single}): {fmt_diff(paired(b3, best_t))}",
+                   f"- B2 all-in-one minus best single encoding ({best_single}): {fmt_diff(paired(all_t, best_t))}",
+                   "- Budget note: B3's four members have equal total parameters, but each is trained for the full "
+                   "schedule, so B3 uses four times the gradient steps of B2 (each step on a quarter-size model)."]
         for e in ENC:
             minus = {s: r["test"]["primary"] for s, r in comb[f"b2_minus_{e}"].items()}
             c = fmt_diff(paired(all_t, minus)) if minus else "–"
             L.append(f"| {e} {NAMES[e]} | {alone.get(e, float('nan')):.4f} ({order.index(e) + 1 if e in order else '–'}) | {c} | "
                      f"{vs_best if e == ENC[0] else ''} |")
+        L += L_extra
 
     # ---------------------------------------------------------------- learning curves
     longs = [r for r in runs if r["kind"] == "long"]
