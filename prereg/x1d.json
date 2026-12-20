@@ -1,0 +1,24 @@
+{
+  "experiment": "X1d search-aware effort controller (NCM Chess v2)",
+  "approved": "user, decision card 2026-12-20T20:57:50Z: 'X1d effort controller on G' (~3 h cloud CPU)",
+  "frozen_at": "before any X1d calibration or game",
+  "engine": "X1 arm G, seed 1 (runs/x1/G-s1.pt), same PUCT search as X1 (cpuct 1.5, batch 8, nodes = playouts incl. terminal visits)",
+  "question": "Does a controller driven by the net's own learned uncertainty spend a fixed average budget better than fixed or rule-based allocation?",
+  "average_budget": "400 nodes per move on average",
+  "policies": {
+    "F": "fixed 400 nodes every move",
+    "K": "Lc0-style smart pruning: cap C nodes, stop as soon as the most-visited root move cannot be overtaken by any other within the remaining budget (checked after every batch of 8); C calibrated so the mean is 400",
+    "FS": "LapZero-style fast/slow: 25% of moves (chosen by a hash of the position) get 1000 nodes, the rest 200 (mean 400); no learned signal",
+    "U": "uncertainty controller: nodes = clamp(s * u, 100, 1600), u = the net's predicted squared value error at the root (error head); s calibrated so the mean is 400"
+  },
+  "calibration": "1,000 positions sampled (seed 1020001) from G's own moves in X1c decision records; C and s set by bisection to mean 400 +- 2%; frozen before games. Validity: each policy's mean nodes per move in the games must be within +-10% of F's, else the pairing is reported as invalid, not as a result",
+  "pairings": {"Q1": "U vs F", "Q2": "U vs K", "Q3": "U vs FS", "Q4": "K vs F", "Q5": "FS vs F"},
+  "games": "200 opening pairs (400 games) per pairing, openings from the X1 book drawn with seed 1010003, colours reversed within a pair, same adjudication and 300-ply cap as X1",
+  "statistics": "Elo from pentanomial pair scores, 95% normal CI; Holm across Q1-Q3",
+  "decision_rules": {
+    "controller_useful": "U beats each of F, K and FS with Holm-adjusted one-sided p < 0.05 (Q1-Q3)",
+    "partial": "U beats F only -> 'beats fixed allocation, not rule-based allocation'",
+    "null": "otherwise 'not demonstrated'; no retuning after games"
+  },
+  "also_reported": "mean nodes and seconds per move per policy, correlation of nodes spent with the move later proving decisive (search changed its mind), decision records for every move"
+}
