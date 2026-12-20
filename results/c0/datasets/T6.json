@@ -1,0 +1,40 @@
+{
+  "family": "T6",
+  "title": "Composite",
+  "version": "1",
+  "heads": {
+    "material": [
+      "class",
+      3
+    ]
+  },
+  "sizes": {
+    "train": 40000,
+    "val": 5000,
+    "test": 10000
+  },
+  "split_seeds": {
+    "test": 3000000,
+    "val": 2000000,
+    "train": 1000000
+  },
+  "chunk": 500,
+  "seconds": 1104.8,
+  "label_rates": {
+    "material": {
+      "0": 0.334,
+      "1": 0.334,
+      "2": 0.332
+    }
+  },
+  "balanced_sampling": {
+    "positions_drawn": 637346,
+    "natural_class_rates": {
+      "0": 0.028822648922249453,
+      "1": 0.13101988558804795,
+      "2": 0.8401574654897026
+    }
+  },
+  "generator_sha256_16": "a7f5d7428c415daa",
+  "generator_commit": "16f379c"
+}

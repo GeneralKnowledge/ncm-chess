@@ -27,7 +27,6 @@
     "train": 1000000
   },
   "chunk": 500,
-  "code": "uncommitted",
   "seconds": 62.6,
   "label_rates": {
     "zone_attackers": {
@@ -54,5 +53,7 @@
       "2": 0.254125,
       "3": 0.09405
     }
-  }
+  },
+  "generator_sha256_16": "a7f5d7428c415daa",
+  "generator_commit": "16f379c"
 }

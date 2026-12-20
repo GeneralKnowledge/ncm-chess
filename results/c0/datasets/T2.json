@@ -1,0 +1,45 @@
+{
+  "family": "T2",
+  "title": "Tactics",
+  "version": "1",
+  "heads": {
+    "hanging": [
+      "multilabel",
+      64
+    ],
+    "mate_in_1": [
+      "class",
+      2
+    ]
+  },
+  "sizes": {
+    "train": 40000,
+    "val": 5000,
+    "test": 10000
+  },
+  "split_seeds": {
+    "test": 3000000,
+    "val": 2000000,
+    "train": 1000000
+  },
+  "chunk": 500,
+  "seconds": 1913.5,
+  "label_rates": {
+    "hanging": {
+      "positives_per_position": 1.1564
+    },
+    "mate_in_1": {
+      "0": 0.75,
+      "1": 0.25
+    }
+  },
+  "balanced_sampling": {
+    "positions_drawn": 1354212,
+    "natural_class_rates": {
+      "0": 0.9898464937543014,
+      "1": 0.010153506245698605
+    }
+  },
+  "generator_sha256_16": "a7f5d7428c415daa",
+  "generator_commit": "16f379c"
+}

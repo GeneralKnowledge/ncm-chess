@@ -1,0 +1,56 @@
+{
+  "T1": {
+    "checked": 10000,
+    "skipped": 0,
+    "mismatches": 0,
+    "examples": [],
+    "checker": "independent recomputation",
+    "seconds": 0.5
+  },
+  "T3": {
+    "checked": 10000,
+    "skipped": 0,
+    "mismatches": 0,
+    "examples": [],
+    "checker": "independent recomputation",
+    "seconds": 0.5
+  },
+  "T4": {
+    "checked": 10000,
+    "skipped": 0,
+    "mismatches": 0,
+    "examples": [],
+    "checker": "independent recomputation",
+    "seconds": 1.3
+  },
+  "T5": {
+    "checked": 10000,
+    "skipped": 0,
+    "mismatches": 0,
+    "examples": [],
+    "checker": "Syzygy WDL (measurement only)",
+    "seconds": 0.3
+  },
+  "T6": {
+    "checked": 10000,
+    "skipped": 0,
+    "mismatches": 0,
+    "examples": [],
+    "checker": "independent recomputation",
+    "seconds": 91.6
+  },
+  "T5_exhaustive": {
+    "checked": 2197832,
+    "mismatches": 0,
+    "seconds": 59.7
+  },
+  "T2": {
+    "checked": 10000,
+    "skipped": 0,
+    "mismatches": 0,
+    "examples": [],
+    "checker": "independent recomputation",
+    "seconds": 1.7
+  },
+  "gate_pass": true
+}

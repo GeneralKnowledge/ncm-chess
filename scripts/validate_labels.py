@@ -59,9 +59,11 @@ def _t5_exhaustive_chunk(args):
 
 
 def main():
-    out = {}
+    path = ROOT / "results" / "c0" / "validation.json"
+    out = json.loads(path.read_text()) if path.exists() else {}
+    fams = [a for a in sys.argv[1:] if a != "T5_exhaustive"] or ["T1", "T2", "T3", "T4", "T5", "T6"]
     with Pool(4) as pool:
-        for fam in ["T1", "T2", "T3", "T4", "T5", "T6"]:
+        for fam in fams:
             t0 = time.time()
             d = load(fam, ROOT / "data")
             fens = d["test/fen"][:N]
@@ -83,16 +85,22 @@ def main():
             }
             print(fam, out[fam], flush=True)
         t0 = time.time()
-        jobs = [(t, s, wk) for t in endgames.ORDER for s in (0, 1) for wk in range(64)]
-        bad = n = 0
-        for b, k in pool.map(_t5_exhaustive_chunk, jobs):
-            bad += b
-            n += k
-        out["T5_exhaustive"] = {"checked": n, "mismatches": bad, "seconds": round(time.time() - t0, 1)}
-        print("T5 exhaustive", out["T5_exhaustive"], flush=True)
-    out["gate_pass"] = all(v["mismatches"] == 0 and v.get("checked", 0) > 0 for v in out.values() if isinstance(v, dict))
-    (ROOT / "results" / "c0").mkdir(parents=True, exist_ok=True)
-    (ROOT / "results" / "c0" / "validation.json").write_text(json.dumps(out, indent=2) + "\n")
+        if len(sys.argv) > 1 and "T5_exhaustive" not in sys.argv[1:]:
+            jobs = []
+        else:
+            jobs = [(t, s, wk) for t in endgames.ORDER for s in (0, 1) for wk in range(64)]
+        if jobs:
+            bad = n = 0
+            for b, k in pool.map(_t5_exhaustive_chunk, jobs):
+                bad += b
+                n += k
+            out["T5_exhaustive"] = {"checked": n, "mismatches": bad, "seconds": round(time.time() - t0, 1)}
+            print("T5 exhaustive", out["T5_exhaustive"], flush=True)
+    out.pop("gate_pass", None)
+    need = ["T1", "T2", "T3", "T4", "T5", "T6", "T5_exhaustive"]
+    out["gate_pass"] = all(k in out and out[k]["mismatches"] == 0 and out[k]["checked"] > 0 for k in need)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(out, indent=2) + "\n")
 
 
 if __name__ == "__main__":

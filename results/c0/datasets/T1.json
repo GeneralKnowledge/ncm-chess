@@ -19,11 +19,12 @@
     "train": 1000000
   },
   "chunk": 500,
-  "code": "uncommitted",
   "seconds": 56.8,
   "label_rates": {
     "attacked": {
       "positives_per_position": 29.754825
     }
-  }
+  },
+  "generator_sha256_16": "a7f5d7428c415daa",
+  "generator_commit": "16f379c"
 }

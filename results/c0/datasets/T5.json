@@ -1,0 +1,32 @@
+{
+  "family": "T5",
+  "title": "Endgames",
+  "version": "1",
+  "heads": {
+    "wdl": [
+      "class",
+      3
+    ]
+  },
+  "sizes": {
+    "train": 40000,
+    "val": 5000,
+    "test": 10000
+  },
+  "split_seeds": {
+    "test": 3000000,
+    "val": 2000000,
+    "train": 1000000
+  },
+  "chunk": 500,
+  "seconds": 1.2,
+  "label_rates": {
+    "wdl": {
+      "0": 0.44655,
+      "1": 0.15115,
+      "2": 0.4023
+    }
+  },
+  "generator_sha256_16": "a7f5d7428c415daa",
+  "generator_commit": "16f379c"
+}
