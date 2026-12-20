@@ -1,0 +1,23 @@
+{
+  "experiment": "X1e decision-change head + stopper (NCM Chess v2)",
+  "approved": "user, decision card 2026-12-20T22:24:10Z: 'Decision-change head + stopper' (~3 h cloud CPU)",
+  "frozen_at": "before label generation, head training, calibration or games",
+  "engine": "X1 arm G seed 1, same PUCT search, nodes = playouts",
+  "labels": "60,000 positions from the X1 TRAIN split (seed 1030001; never game positions), each searched by G at fixed 400 nodes; label = 1 if the most-visited move differs from the net's highest-prior move. 50,000 train / 10,000 validation, split by source game",
+  "head": "D: MLP on G's frozen 256-d embedding plus 5 root statistics (top prior, top-2 prior gap, policy entropy, error-head output, |value|) -> 64 -> 1, BCE, Adam 1e-3, 10 epochs; G itself unchanged",
+  "static_check": "validation AUC of D vs each single statistic (entropy, prior gap, top prior, uncertainty); reported, not gated",
+  "policies": {
+    "K": "X1d stopper unchanged: cap 501, smart pruning",
+    "KD": "smart pruning with per-move cap = clamp(s * p_change, 100, 1600), p_change from head D; s calibrated so mean nodes = 400",
+    "KP": "smart pruning with per-move cap = clamp(s * policy_entropy, 100, 1600); simple-statistic control for KD; s calibrated so mean nodes = 400"
+  },
+  "calibration": "1,000 positions (seed 1020002) from G's moves in X1d decision records; bisection to mean 400 +- 2%; frozen before games; in-game mean nodes must be within +-10% of K's or the pairing is invalid",
+  "pairings": {"R1": "KD vs K (gate: learned head improves on the stopper)", "R2": "KD vs KP (gate: learned head beats a simple statistic)", "R3": "KP vs K (context)"},
+  "games": "200 opening pairs (400 games) per pairing, openings seed 1010004, colours reversed, same adjudication and 300-ply cap as X1",
+  "statistics": "Elo from pentanomial pair scores, 95% normal CI; Holm across R1 and R2",
+  "decision_rules": {
+    "head_useful": "KD beats K AND KP, Holm-adjusted one-sided p < 0.05 for both",
+    "partial": "KD beats K but not KP -> 'decision-aware budgeting helps, but a simple statistic does as well'",
+    "null": "otherwise 'not demonstrated'; no retuning after games"
+  }
+}
