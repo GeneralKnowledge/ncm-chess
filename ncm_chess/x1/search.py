@@ -74,12 +74,15 @@ class Engine:
         U = CPUCT * node.P * sqrtN / (1 + node.N)
         return int(np.argmax(Q + U))
 
-    def search(self, board: chess.Board, nodes: int | None = None, movetime: float | None = None):
+    def search(self, board: chess.Board, nodes: int | None = None, movetime: float | None = None, budget_fn=None, smart_prune: bool = False):
         t0 = time.perf_counter()
         root = Node()
         rr = self.evaluate([board])[0]
         self.expand(root, rr)
         root_gate, root_wdl = rr[4], rr[5]
+        if budget_fn is not None:
+            nodes = int(budget_fn(board, rr))
+        budget = nodes
         used = 1
         best_hist = []
         while True:
@@ -128,6 +131,10 @@ class Engine:
                     node.N[i] += 1 - VLOSS
                     node.W[i] += v + VLOSS
             best_hist.append(int(np.argmax(root.N)))
+            if smart_prune and nodes is not None and len(root.N) > 1:
+                top2 = np.sort(root.N)[-2:]
+                if top2[1] - top2[0] > nodes - used:
+                    break  # no other move can overtake the best within the remaining budget
             if nodes is None and movetime is None:
                 break
         best = int(np.argmax(root.N))
@@ -139,6 +146,7 @@ class Engine:
             fen=board.fen(),
             move=root.moves[best].uci(),
             nodes=used,
+            budget=budget,
             time=round(time.perf_counter() - t0, 4),
             root_value=round(root.value, 4),
             root_wdl=[round(float(v), 4) for v in root_wdl],

@@ -31,8 +31,13 @@ def get_engine(spec):
 
 
 def think(spec, board, budget):
-    e = get_engine(spec)
+    e = get_engine(spec[:3])
     if spec[0] == "net":
+        if len(spec) > 3:  # X1d: effort policy overrides the stage budget
+            from .effort import search_kwargs
+            mv, rec = e.search(board, **search_kwargs(spec[3]))
+            rec["engine"] = spec[3]["label"]
+            return mv, rec
         return e.search(board, **budget)
     limit = chess.engine.Limit(nodes=spec[2])
     r = e.play(board, limit, info=chess.engine.INFO_SCORE)
@@ -79,8 +84,8 @@ def play(args):
             for r in recs:
                 r["game_result"] = result
                 f.write(json.dumps(r) + "\n")
-    return dict(gid=gid, opening=opening, white=white[1] if white[0] == "net" else "anchor",
-                black=black[1] if black[0] == "net" else "anchor", result=result, reason=reason, plies=board.ply())
+    nm = lambda sp: (sp[3]["label"] if len(sp) > 3 else sp[1]) if sp[0] == "net" else "anchor"  # noqa: E731
+    return dict(gid=gid, opening=opening, white=nm(white), black=nm(black), result=result, reason=reason, plies=board.ply())
 
 
 def match(a, b, openings, budget, out_jsonl, recdir=None, workers=4):
