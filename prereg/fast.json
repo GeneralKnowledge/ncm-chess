@@ -1,0 +1,13 @@
+{
+  "stage": "F1 engineering sanity (not an architecture experiment)",
+  "date": "2026-12-21",
+  "question": "Does the compiled C engine (engine/) play the same chess as the Python engine at equal nodes, and does its speed turn into strength at equal time?",
+  "net": "G seed 1 (runs/x1/G-s1.pt, exported to runs/fast/G-s1.bin)",
+  "pairings": {
+    "F1n": "fast-G vs python-G, 200 nodes/move, no smart pruning (parity control; expected ~0)",
+    "F1t": "fast-G vs python-G, 0.15 s/move (expected clearly positive, since C runs ~8x the nodes)"
+  },
+  "openings": "pick_openings(seed=1060001, n=60) from data/x1/book.txt, each played both colours",
+  "rules": "same game rules as X1 (300-ply cap, adjudication 0.9 x 6 plies), 4 workers, one BLAS thread",
+  "reporting": "pentanomial pair Elo with 95% CI; nodes/move per side; no tuning after games"
+}
