@@ -31,6 +31,8 @@ def get_engine(spec):
         else:
             _ENG[key] = chess.engine.SimpleEngine.popen_uci(spec[1])
             _ENG[key].configure({"Threads": 1, "Hash": 16})
+            if isinstance(spec[2], dict) and spec[2].get("options"):  # X4: e.g. {"MoveOverhead": 10}
+                _ENG[key].configure(spec[2]["options"])
     return _ENG[key]
 
 
@@ -50,13 +52,17 @@ def think(spec, board, budget):
             rec["engine"] = spec[3]["label"]
             return mv, rec
         return e.search(board, **budget)
-    limit = chess.engine.Limit(nodes=spec[2])
+    if isinstance(spec[2], dict):  # X4 form: ("uci", path, {"label", "nodes" | "movetime", "options"})
+        limit = chess.engine.Limit(nodes=spec[2]["nodes"]) if "nodes" in spec[2] else chess.engine.Limit(time=spec[2]["movetime"])
+    else:
+        limit = chess.engine.Limit(nodes=spec[2])
     r = e.play(board, limit, info=chess.engine.INFO_SCORE)
     sc = r.info.get("score")
     v = None
     if sc is not None:
         v = sc.relative.wdl(model="sf").expectation() * 2 - 1
-    return r.move, dict(engine="anchor", move=r.move.uci(), search_value=v)
+    label = spec[2]["label"] if isinstance(spec[2], dict) else "anchor"
+    return r.move, dict(engine=label, move=r.move.uci(), search_value=v, nodes=r.info.get("nodes"), time=r.info.get("time"))
 
 
 def play(args):
@@ -95,7 +101,7 @@ def play(args):
             for r in recs:
                 r["game_result"] = result
                 f.write(json.dumps(r) + "\n")
-    nm = lambda sp: (sp[3]["label"] if len(sp) > 3 else sp[1]) if sp[0] == "net" else (sp[3]["label"] if len(sp) > 3 else "fast-" + sp[1]) if sp[0] == "fast" else "anchor"  # noqa: E731
+    nm = lambda sp: (sp[3]["label"] if len(sp) > 3 else sp[1]) if sp[0] == "net" else (sp[3]["label"] if len(sp) > 3 else "fast-" + sp[1]) if sp[0] == "fast" else (sp[2]["label"] if isinstance(sp[2], dict) else "anchor")  # noqa: E731
     return dict(gid=gid, opening=opening, white=nm(white), black=nm(black), result=result, reason=reason, plies=board.ply())
 
 

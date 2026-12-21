@@ -1,7 +1,7 @@
 {
   "stage": "X4 does G-q8's equal-time gain transfer to an independent opponent?",
   "date": "2026-12-21",
-  "status": "DRAFT pre-registration: design only, nothing run. Opponent binary verified to start (UCI handshake + bench) on 2026-12-21 after the user's X4 request; no games played.",
+  "status": "FINAL pre-registration, frozen 2026-12-21 08:2xZ on the user's 'Run X4 now' (08:19Z). No games played before this commit.",
   "requested_by_user": "2026-12-21 08:14Z: X4 first, G-q8 frozen, independent open-source opponent, calibrated time controls, paired games, fresh seeds, equal-time and equal-node kept distinct; no G variant may stand in as 'independent'.",
   "frozen": {
     "G-q8": "runs/x1/G-s1.pt sha256 52261e5d97575d72..., exported runs/fast/G-s1.bin sha256 160935cfb2d00bbd..., int8 mode (FastEngine int8=True), engine code as of 393ccd4 (engine/nn.c 3659dadef1f97f07..., search.c 7858e30a04a726bc...)",
