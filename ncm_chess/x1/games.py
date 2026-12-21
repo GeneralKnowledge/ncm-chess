@@ -45,6 +45,10 @@ def think(spec, board, budget):
             return mv, rec
         return e.search(board, **budget)
     if spec[0] == "fast":
+        if len(spec) > 3:  # own budget overriding the stage budget, e.g. {"label": "G-1600", "nodes": 1600}
+            mv, rec = e.search(board, **{k: v for k, v in spec[3].items() if k != "label"})
+            rec["engine"] = spec[3]["label"]
+            return mv, rec
         return e.search(board, **budget)
     limit = chess.engine.Limit(nodes=spec[2])
     r = e.play(board, limit, info=chess.engine.INFO_SCORE)
@@ -91,7 +95,7 @@ def play(args):
             for r in recs:
                 r["game_result"] = result
                 f.write(json.dumps(r) + "\n")
-    nm = lambda sp: (sp[3]["label"] if len(sp) > 3 else sp[1]) if sp[0] == "net" else ("fast-" + sp[1]) if sp[0] == "fast" else "anchor"  # noqa: E731
+    nm = lambda sp: (sp[3]["label"] if len(sp) > 3 else sp[1]) if sp[0] == "net" else (sp[3]["label"] if len(sp) > 3 else "fast-" + sp[1]) if sp[0] == "fast" else "anchor"  # noqa: E731
     return dict(gid=gid, opening=opening, white=nm(white), black=nm(black), result=result, reason=reason, plies=board.ply())
 
 
