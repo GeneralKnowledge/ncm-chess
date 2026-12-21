@@ -57,6 +57,7 @@ void *eng_new(const char *weights, int incremental) {
     e->arena.buf = malloc(e->arena.cap);
     e->incremental = incremental & 1;
     e->batched = (incremental >> 1) & 1;
+    if ((incremental >> 2) & 1) { net_quantise(&e->net); e->batched = 0; } /* bit 2: int8 dense layers (X3) */
     return e;
 }
 

@@ -4,6 +4,8 @@
 #include "board.h"
 
 #define NFEAT 774
+#include <stdint.h>
+typedef struct { int rows, cols, stride; int8_t *w; float *scale; } QLin;
 typedef struct {
     int width, w2, emb, qk, stacks, hid;
     float *W1T, *b1;      /* [NFEAT][width] feature columns, [width] */
@@ -12,11 +14,16 @@ typedef struct {
     float *Wq, *bq, *Wk, *bk; /* [64*qk][emb] */
     float *Wv1, *bv1;     /* [stacks*hid][emb] */
     float *v2, *v2b;      /* [stacks][hid][4], [stacks][4] */
+    /* X3 int8 mode: dense layers as int8 rows (per-row scale, stride padded to 64) x uint8 activations
+       (per-vector scale), int32 accumulation. First layer (incremental accumulator) and v2 stay float. */
+    int q8;
+    QLin qW2, qW3, qWq, qWk, qWv1;
 } Net;
 
 typedef struct { float a[2][1024]; } Acc; /* a[persp] where persp = side to move of the position viewed */
 
 int net_load(Net *n, const char *path);
+void net_quantise(Net *n); /* build the int8 copies and switch net_eval to them */
 void acc_full(const Net *n, const Board *b, Acc *acc);
 void acc_update(const Net *n, const Board *before, const Board *after, const Acc *src, Acc *dst);
 /* evaluate position b (with accumulator acc); fills priors over legal moves, value (W-L), err, wdl */

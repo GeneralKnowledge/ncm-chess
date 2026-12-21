@@ -1,0 +1,10 @@
+{
+ "positions": 2000,
+ "max_dvalue": 0.0177823007106781,
+ "mean_dvalue": 0.0023128408613993087,
+ "mean_prior_tv": 0.013492948170786478,
+ "top_prior_agreement": 0.972,
+ "search400_same_move": 0.95,
+ "search_positions": 300,
+ "abort": false
+}

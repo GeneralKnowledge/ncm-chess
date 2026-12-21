@@ -32,14 +32,14 @@ def export_weights(arm: str, pt: str, out: str):
 
 
 class FastEngine:
-    def __init__(self, weights_bin: str, name: str, incremental: bool = True):
+    def __init__(self, weights_bin: str, name: str, incremental: bool = True, int8: bool = False):
         self.lib = ctypes.CDLL(str(LIB))
         self.lib.eng_new.restype = ctypes.c_void_p
         self.lib.eng_new.argtypes = [ctypes.c_char_p, ctypes.c_int]
         self.lib.eng_search.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_int, ctypes.c_double,
                                         ctypes.c_int, ctypes.c_char_p, ctypes.c_int]
         self.lib.eng_eval.argtypes = [ctypes.c_void_p, ctypes.c_char_p] + [ctypes.POINTER(ctypes.c_float)] * 4 + [ctypes.c_char_p, ctypes.c_int]
-        self.h = self.lib.eng_new(weights_bin.encode(), int(incremental))
+        self.h = self.lib.eng_new(weights_bin.encode(), int(incremental) | (4 if int8 else 0))
         if not self.h:
             raise RuntimeError("could not load " + weights_bin)
         self.name = name

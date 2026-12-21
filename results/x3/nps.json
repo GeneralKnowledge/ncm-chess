@@ -1,0 +1,10 @@
+{
+ "G-s1": {
+  "nodes_per_s": 23622,
+  "us_per_node": 42.33
+ },
+ "G-s1-q8": {
+  "nodes_per_s": 90640,
+  "us_per_node": 11.03
+ }
+}

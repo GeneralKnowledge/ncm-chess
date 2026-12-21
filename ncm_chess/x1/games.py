@@ -24,7 +24,8 @@ def get_engine(spec):
     if key not in _ENG:
         if spec[0] == "fast":  # compiled C engine (engine/), same search rules
             from .fast import FastEngine
-            _ENG[key] = FastEngine(spec[2], "fast-" + spec[1])
+            # arm suffix "-q8" = same weights with int8 dense layers (X3)
+            _ENG[key] = FastEngine(spec[2], "fast-" + spec[1], int8=spec[1].endswith("-q8"))
         elif spec[0] == "net":
             _ENG[key] = Engine(Net(spec[1], spec[2]), spec[1])
         else:

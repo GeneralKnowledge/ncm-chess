@@ -85,6 +85,60 @@ static inline float dot(const float *a, const float *b, int n) {
     return s;
 }
 
+/* ---------- X3 int8 path ---------- */
+#include <immintrin.h>
+static void qlin_build(QLin *q, const float *W, int rows, int cols) {
+    q->rows = rows; q->cols = cols; q->stride = (cols + 63) / 64 * 64;
+    q->w = aligned_alloc(64, (size_t)rows * q->stride);
+    q->scale = malloc(rows * sizeof(float));
+    for (int r = 0; r < rows; r++) {
+        const float *row = W + (size_t)r * cols;
+        float m = 0;
+        for (int c = 0; c < cols; c++) m = fmaxf(m, fabsf(row[c]));
+        float sc = m > 0 ? m / 127.0f : 1.0f;
+        q->scale[r] = sc;
+        int8_t *o = q->w + (size_t)r * q->stride;
+        for (int c = 0; c < q->stride; c++) o[c] = c < cols ? (int8_t)lrintf(row[c] / sc) : 0;
+    }
+}
+
+void net_quantise(Net *n) {
+    qlin_build(&n->qW2, n->W2, n->w2, n->width);
+    qlin_build(&n->qW3, n->W3, n->emb, n->w2);
+    qlin_build(&n->qWq, n->Wq, 64 * n->qk, n->emb);
+    qlin_build(&n->qWk, n->Wk, 64 * n->qk, n->emb);
+    qlin_build(&n->qWv1, n->Wv1, n->stacks * n->hid, n->emb);
+    n->q8 = 1;
+}
+
+/* non-negative activations -> uint8 with one scale per vector; padded with zeros to stride */
+static float qact(const float *x, int n, int stride, uint8_t *out) {
+    float m = 0;
+    for (int i = 0; i < n; i++) m = fmaxf(m, x[i]);
+    if (m <= 0) { memset(out, 0, stride); return 0; }
+    float inv = 255.0f / m;
+    for (int i = 0; i < n; i++) out[i] = (uint8_t)lrintf(x[i] * inv);
+    memset(out + n, 0, stride - n);
+    return m / 255.0f;
+}
+
+static inline int32_t dot_u8s8(const uint8_t *a, const int8_t *w, int stride) {
+#if defined(__AVX512VNNI__) && defined(__AVX512F__)
+    __m512i acc = _mm512_setzero_si512();
+    for (int i = 0; i < stride; i += 64)
+        acc = _mm512_dpbusd_epi32(acc, _mm512_loadu_si512((const void *)(a + i)), _mm512_loadu_si512((const void *)(w + i)));
+    return _mm512_reduce_add_epi32(acc);
+#else
+    int32_t s = 0;
+    for (int i = 0; i < stride; i++) s += (int32_t)a[i] * w[i];
+    return s;
+#endif
+}
+
+static inline float qrow(const QLin *q, int r, const uint8_t *a, float sa) {
+    return q->scale[r] * sa * (float)dot_u8s8(a, q->w + (size_t)r * q->stride, q->stride);
+}
+
 void net_eval(const Net *n, const Board *b, const Acc *acc, const Move *moves, int nm, float *prior, float *value, float *err, float *wdl) {
     int W = n->width, E = n->emb, QK = n->qk, persp = b->stm;
     float h1[1024], h2[1024], e[512];
@@ -101,8 +155,19 @@ void net_eval(const Net *n, const Board *b, const Acc *acc, const Move *moves, i
     if (b->half >= 50) flags[nf++] = 773;
     for (int i = 0; i < nf; i++) addcol(h1, n->W1T + (size_t)flags[i] * W, W);
     for (int i = 0; i < W; i++) h1[i] = h1[i] > 0 ? h1[i] : 0;
+    _Alignas(64) uint8_t qe[512];
+    float se = 0;
+    if (n->q8) {
+        _Alignas(64) uint8_t qa[1024];
+        float sa = qact(h1, W, n->qW2.stride, qa);
+        for (int o = 0; o < n->w2; o++) { float s = n->b2[o] + qrow(&n->qW2, o, qa, sa); h2[o] = s > 0 ? s : 0; }
+        sa = qact(h2, n->w2, n->qW3.stride, qa);
+        for (int o = 0; o < E; o++) { float s = n->b3[o] + qrow(&n->qW3, o, qa, sa); e[o] = s > 0 ? s : 0; }
+        se = qact(e, E, n->qWq.stride, qe);
+    } else {
     for (int o = 0; o < n->w2; o++) { float s = n->b2[o] + dot(n->W2 + (size_t)o * W, h1, W); h2[o] = s > 0 ? s : 0; }
     for (int o = 0; o < E; o++) { float s = n->b3[o] + dot(n->W3 + (size_t)o * n->w2, h2, n->w2); e[o] = s > 0 ? s : 0; }
+    }
     /* policy: only the q rows (from squares) and k rows (to squares) the legal moves need */
     float q[64][16], k[64][16];
     char hq[64] = {0}, hk[64] = {0};
@@ -110,8 +175,8 @@ void net_eval(const Net *n, const Board *b, const Acc *acc, const Move *moves, i
     for (int i = 0; i < nm; i++) {
         int f = MFROM(moves[i]), t = MTO(moves[i]);
         if (persp == BLACK) { f ^= 56; t ^= 56; }
-        if (!hq[f]) { hq[f] = 1; for (int j = 0; j < QK; j++) q[f][j] = n->bq[f * QK + j] + dot(n->Wq + (size_t)(f * QK + j) * E, e, E); }
-        if (!hk[t]) { hk[t] = 1; for (int j = 0; j < QK; j++) k[t][j] = n->bk[t * QK + j] + dot(n->Wk + (size_t)(t * QK + j) * E, e, E); }
+        if (!hq[f]) { hq[f] = 1; for (int j = 0; j < QK; j++) q[f][j] = n->bq[f * QK + j] + (n->q8 ? qrow(&n->qWq, f * QK + j, qe, se) : dot(n->Wq + (size_t)(f * QK + j) * E, e, E)); }
+        if (!hk[t]) { hk[t] = 1; for (int j = 0; j < QK; j++) k[t][j] = n->bk[t * QK + j] + (n->q8 ? qrow(&n->qWk, t * QK + j, qe, se) : dot(n->Wk + (size_t)(t * QK + j) * E, e, E)); }
         float l = 0;
         for (int j = 0; j < QK; j++) l += q[f][j] * k[t][j];
         int pr = MPROMO(moves[i]);
@@ -126,7 +191,7 @@ void net_eval(const Net *n, const Board *b, const Acc *acc, const Move *moves, i
     float hv[256];
     for (int o = 0; o < n->hid; o++) {
         int r = st * n->hid + o;
-        float s = n->bv1[r] + dot(n->Wv1 + (size_t)r * E, e, E);
+        float s = n->bv1[r] + (n->q8 ? qrow(&n->qWv1, r, qe, se) : dot(n->Wv1 + (size_t)r * E, e, E));
         hv[o] = s > 0 ? s : 0;
     }
     float out[4];
