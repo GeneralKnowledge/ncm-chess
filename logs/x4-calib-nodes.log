@@ -1,0 +1,8 @@
+calib-nodes 256
+calib-nodes 512
+calib-nodes 1024
+calib-nodes 2048
+calib-nodes 4096
+calib-nodes 8192
+calib-nodes 16384
+calib-nodes 32768
