@@ -19,14 +19,14 @@ def aux_out(name):
 
 
 class MainHeads(nn.Module):
-    def __init__(self, stacks: int = 1):
+    def __init__(self, stacks: int = 1, emb: int = EMB, hid: int = 64):
         super().__init__()
-        self.q = nn.Linear(EMB, 64 * QK)
-        self.k = nn.Linear(EMB, 64 * QK)
-        self.promo = nn.Linear(EMB, 1)  # bias for under-promotions
-        self.stacks = stacks
-        self.v1 = nn.Linear(EMB, 64 * stacks)
-        self.v2 = nn.Parameter(torch.randn(stacks, 64, 4) * 0.05)  # 3 WDL + 1 error
+        self.q = nn.Linear(emb, 64 * QK)
+        self.k = nn.Linear(emb, 64 * QK)
+        self.promo = nn.Linear(emb, 1)  # bias for under-promotions
+        self.stacks, self.hid = stacks, hid
+        self.v1 = nn.Linear(emb, hid * stacks)
+        self.v2 = nn.Parameter(torch.randn(stacks, hid, 4) * 0.05)  # 3 WDL + 1 error
         self.v2b = nn.Parameter(torch.zeros(stacks, 4))
 
     def forward(self, e, stack=None):
@@ -34,7 +34,7 @@ class MainHeads(nn.Module):
         q = self.q(e).view(n, 64, QK)
         k = self.k(e).view(n, 64, QK)
         pol = torch.bmm(q, k.transpose(1, 2)).view(n, 4096)
-        h = Fn.relu(self.v1(e)).view(n, self.stacks, 64)
+        h = Fn.relu(self.v1(e)).view(n, self.stacks, self.hid)
         if self.stacks == 1:
             idx = torch.zeros(n, dtype=torch.long, device=e.device)
         else:
@@ -56,13 +56,14 @@ class AuxHeads(nn.Module):
 
 
 class General(nn.Module):
-    """G (stacks=1) and Gs (stacks=8)."""
+    """G (stacks=1), Gs (stacks=8) and the X2 speed-shaped variants (w2, emb, hid smaller)."""
 
-    def __init__(self, width: int, stacks: int = 1):
+    def __init__(self, width: int, stacks: int = 1, w2: int | None = None, emb: int = EMB, hid: int = 64):
         super().__init__()
-        self.trunk = nn.Sequential(nn.Linear(PLANES, width), nn.ReLU(), nn.Linear(width, width), nn.ReLU(), nn.Linear(width, EMB), nn.ReLU())
-        self.main = MainHeads(stacks)
-        self.aux = AuxHeads(EMB, list(AUX_HEADS))
+        w2 = w2 or width
+        self.trunk = nn.Sequential(nn.Linear(PLANES, width), nn.ReLU(), nn.Linear(width, w2), nn.ReLU(), nn.Linear(w2, emb), nn.ReLU())
+        self.main = MainHeads(stacks, emb, hid)
+        self.aux = AuxHeads(emb, list(AUX_HEADS))
 
     def forward(self, x, stack=None, **_):
         e = self.trunk(x)
@@ -129,7 +130,15 @@ def count(m):
     return sum(p.numel() for p in m.parameters())
 
 
+# X2 speed-shaped arms (prereg/x2.json): fixed shapes, first layer runs incrementally in the C engine
+SHAPES = {"F1": dict(width=768, w2=128, emb=128, hid=64), "F2": dict(width=512, w2=64, emb=64, hid=32),
+          "F3": dict(width=1024, w2=64, emb=64, hid=32)}
+
+
 def build(arm: str, target: int = 1_100_000):
+    if arm in SHAPES:
+        return General(**SHAPES[arm]), SHAPES[arm]["width"]
+
     def make(w):
         return {"G": lambda: General(w, 1), "Gs": lambda: General(w, 8), "S": lambda: Team(w, None, False),
                 "Hn": lambda: Team(w, 2, False), "H": lambda: Team(w, 2, True)}[arm]()
@@ -144,6 +153,6 @@ def build(arm: str, target: int = 1_100_000):
 
 
 if __name__ == "__main__":
-    for a in ["G", "Gs", "S", "Hn", "H"]:
+    for a in ["G", "Gs", "S", "Hn", "H", *SHAPES]:
         m, w = build(a)
         print(a, w, count(m))

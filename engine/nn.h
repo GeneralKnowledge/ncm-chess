@@ -5,10 +5,10 @@
 
 #define NFEAT 774
 typedef struct {
-    int width, emb, qk, stacks, hid;
+    int width, w2, emb, qk, stacks, hid;
     float *W1T, *b1;      /* [NFEAT][width] feature columns, [width] */
-    float *W2, *b2;       /* [width][width] row = output */
-    float *W3, *b3;       /* [emb][width] */
+    float *W2, *b2;       /* [w2][width] row = output */
+    float *W3, *b3;       /* [emb][w2] */
     float *Wq, *bq, *Wk, *bk; /* [64*qk][emb] */
     float *Wv1, *bv1;     /* [stacks*hid][emb] */
     float *v2, *v2b;      /* [stacks][hid][4], [stacks][4] */

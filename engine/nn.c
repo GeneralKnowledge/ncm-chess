@@ -13,14 +13,14 @@ static float *rd(FILE *f, size_t n) {
 int net_load(Net *n, const char *path) {
     FILE *f = fopen(path, "rb");
     if (!f) return -1;
-    int hdr[5];
-    if (fread(hdr, 4, 5, f) != 5) return -2;
-    n->width = hdr[0]; n->emb = hdr[1]; n->qk = hdr[2]; n->stacks = hdr[3]; n->hid = hdr[4];
-    if (n->width > 1024) return -3;
-    int W = n->width, E = n->emb;
+    int hdr[6];
+    if (fread(hdr, 4, 6, f) != 6) return -2;
+    n->width = hdr[0]; n->emb = hdr[1]; n->qk = hdr[2]; n->stacks = hdr[3]; n->hid = hdr[4]; n->w2 = hdr[5];
+    if (n->width > 1024 || n->w2 > 1024 || n->emb > 512 || n->qk > 16 || n->hid > 256) return -3;
+    int W = n->width, E = n->emb, W2 = n->w2;
     n->W1T = rd(f, (size_t)NFEAT * W); n->b1 = rd(f, W);
-    n->W2 = rd(f, (size_t)W * W); n->b2 = rd(f, W);
-    n->W3 = rd(f, (size_t)E * W); n->b3 = rd(f, E);
+    n->W2 = rd(f, (size_t)W2 * W); n->b2 = rd(f, W2);
+    n->W3 = rd(f, (size_t)E * W2); n->b3 = rd(f, E);
     n->Wq = rd(f, (size_t)64 * n->qk * E); n->bq = rd(f, 64 * n->qk);
     n->Wk = rd(f, (size_t)64 * n->qk * E); n->bk = rd(f, 64 * n->qk);
     n->Wv1 = rd(f, (size_t)n->stacks * n->hid * E); n->bv1 = rd(f, n->stacks * n->hid);
@@ -101,8 +101,8 @@ void net_eval(const Net *n, const Board *b, const Acc *acc, const Move *moves, i
     if (b->half >= 50) flags[nf++] = 773;
     for (int i = 0; i < nf; i++) addcol(h1, n->W1T + (size_t)flags[i] * W, W);
     for (int i = 0; i < W; i++) h1[i] = h1[i] > 0 ? h1[i] : 0;
-    for (int o = 0; o < W; o++) { float s = n->b2[o] + dot(n->W2 + (size_t)o * W, h1, W); h2[o] = s > 0 ? s : 0; }
-    for (int o = 0; o < E; o++) { float s = n->b3[o] + dot(n->W3 + (size_t)o * W, h2, W); e[o] = s > 0 ? s : 0; }
+    for (int o = 0; o < n->w2; o++) { float s = n->b2[o] + dot(n->W2 + (size_t)o * W, h1, W); h2[o] = s > 0 ? s : 0; }
+    for (int o = 0; o < E; o++) { float s = n->b3[o] + dot(n->W3 + (size_t)o * n->w2, h2, n->w2); e[o] = s > 0 ? s : 0; }
     /* policy: only the q rows (from squares) and k rows (to squares) the legal moves need */
     float q[64][16], k[64][16];
     char hq[64] = {0}, hk[64] = {0};
@@ -163,13 +163,13 @@ void net_eval_batch(const Net *n, int nb, const Board *const *bs, const Acc *con
         for (int i = 0; i < nf; i++) addcol(h1[s], n->W1T + (size_t)flags[i] * W, W);
         for (int i = 0; i < W; i++) h1[s][i] = h1[s][i] > 0 ? h1[s][i] : 0;
     }
-    for (int o = 0; o < W; o++) {
+    for (int o = 0; o < n->w2; o++) {
         const float *row = n->W2 + (size_t)o * W;
         for (int s = 0; s < nb; s++) { float v = n->b2[o] + dot(row, h1[s], W); h2[s][o] = v > 0 ? v : 0; }
     }
     for (int o = 0; o < E; o++) {
-        const float *row = n->W3 + (size_t)o * W;
-        for (int s = 0; s < nb; s++) { float v = n->b3[o] + dot(row, h2[s], W); e[s][o] = v > 0 ? v : 0; }
+        const float *row = n->W3 + (size_t)o * n->w2;
+        for (int s = 0; s < nb; s++) { float v = n->b3[o] + dot(row, h2[s], n->w2); e[s][o] = v > 0 ? v : 0; }
     }
     /* q/k rows needed by any position in the batch, computed for those positions */
     static float q[MAXB][64][16], k[MAXB][64][16];

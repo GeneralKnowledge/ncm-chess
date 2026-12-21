@@ -85,7 +85,7 @@ class Net:
         n = e.shape[0]
         q = self.lin(e, self.q).reshape(n, 64, QK)
         k = self.lin(e, self.k).reshape(n, 64, QK)
-        h = relu(self.lin(e, self.v1)).reshape(n, self.stacks, 64)
+        h = relu(self.lin(e, self.v1)).reshape(n, self.stacks, -1)
         idx = stack if self.stacks > 1 else np.zeros(n, dtype=np.int64)
         out = np.einsum("ni,nio->no", h[np.arange(n), idx], self.v2[idx]) + self.v2b[idx]
         wdl = np.exp(out[:, :3] - out[:, :3].max(1, keepdims=True))

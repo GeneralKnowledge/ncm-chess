@@ -16,13 +16,14 @@ LIB = Path(__file__).resolve().parents[2] / "engine" / "libncm.so"
 
 def export_weights(arm: str, pt: str, out: str):
     """Binary layout read by engine/nn.c net_load (G and Gs only)."""
-    assert arm in ("G", "Gs")
+    assert arm in ("G", "Gs") or arm.startswith("F")
     model, width = build(arm)
     model.load_state_dict(torch.load(pt, map_location="cpu"))
     sd = {k: v.numpy().astype(np.float32) for k, v in model.state_dict().items()}
     stacks = sd["main.v2"].shape[0]
     with open(out, "wb") as f:
-        f.write(struct.pack("5i", width, sd["trunk.4.weight"].shape[0], QK, stacks, 64))
+        hid = sd["main.v2"].shape[1]
+        f.write(struct.pack("6i", width, sd["trunk.4.weight"].shape[0], QK, stacks, hid, sd["trunk.2.weight"].shape[0]))
         for a in (sd["trunk.0.weight"].T, sd["trunk.0.bias"], sd["trunk.2.weight"], sd["trunk.2.bias"],
                   sd["trunk.4.weight"], sd["trunk.4.bias"], sd["main.q.weight"], sd["main.q.bias"],
                   sd["main.k.weight"], sd["main.k.bias"], sd["main.v1.weight"], sd["main.v1.bias"],
