@@ -1,0 +1,27 @@
+{
+  "stage": "X2 speed-shaped nets at equal time",
+  "date": "2026-12-21",
+  "chosen_by_user": "2026-12-21 06:22Z card: Speed-shaped nets at equal time",
+  "question": "With the compiled engine, does a cheaper-to-evaluate net beat G at equal wall-clock time by searching more nodes, even if it is weaker per node?",
+  "reference": "G seed 1 (runs/x1/G-s1.pt; 774-480-480-256, 1.10M params), unchanged",
+  "arms": {
+    "F1": "774-768-128-128, value hid 64, 0.90M params",
+    "F2": "774-512-64-64, value hid 32, 0.53M params",
+    "F3": "774-1024-64-64, value hid 32, 0.96M params (F2 with a wider incremental first layer)"
+  },
+  "training": "identical to X1 G recipe: data/x1 train split, 4 epochs, batch 1024, Adam OneCycle 1e-3, same losses and aux heads, seed 1, one thread each; no shape or hyperparameter changes after this file",
+  "engine": "C engine (engine/, d95b254 + w2 header field), incremental first layer, unbatched, same PUCT constants as X1; smart pruning off",
+  "primary": {
+    "pairings": "F1 vs G, F2 vs G, F3 vs G",
+    "budget": "0.15 s per move",
+    "openings": "pick_openings(seed=1070001, n=200), each played both colours (400 games per pairing)",
+    "gate": "an arm is 'stronger at equal time' if its Elo vs G has a Holm-corrected (3 tests, family alpha 0.05) pentanomial interval excluding 0 on the positive side"
+  },
+  "secondary": {
+    "equal_nodes": "400 nodes per move, openings seed 1070002, 100 pairs per arm (expected negative: measures strength per node)",
+    "short_time": "0.05 s per move, openings seed 1070003, 100 pairs per arm (does the result hold at a faster time control)",
+    "static": "val policy top-1, value loss, error loss from training logs; nodes/s on 30 openings at 2,000 nodes"
+  },
+  "rules": "X1 game rules (300-ply cap, adjudication |v|>0.9 for 6 plies), 4 game workers on 4 vCPU, one BLAS thread; no retuning after games; secondary results never promote an arm",
+  "est_cpu": "training ~20-30 min (3 in parallel), games ~2.5 h"
+}
