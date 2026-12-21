@@ -1,0 +1,18 @@
+{
+ "G-s1": {
+  "nodes_per_s": 22791,
+  "us_per_node": 43.88
+ },
+ "F1-s1": {
+  "nodes_per_s": 58116,
+  "us_per_node": 17.21
+ },
+ "F2-s1": {
+  "nodes_per_s": 122774,
+  "us_per_node": 8.15
+ },
+ "F3-s1": {
+  "nodes_per_s": 80471,
+  "us_per_node": 12.43
+ }
+}
