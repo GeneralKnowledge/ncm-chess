@@ -80,7 +80,7 @@ def evaluate(model, d, n=50000):
     return r
 
 
-def train(arm: str, seed: int, outdir="runs/x1"):
+def train(arm: str, seed: int, outdir="runs/x1", epochs: int = EPOCHS, tag: str | None = None):
     torch.manual_seed(seed)
     np.random.seed(seed)
     torch.set_num_threads(1)
@@ -88,14 +88,14 @@ def train(arm: str, seed: int, outdir="runs/x1"):
     model, width = build(arm)
     n = len(tr["wdl"])
     steps_per_epoch = n // BATCH
-    total = EPOCHS * steps_per_epoch
+    total = epochs * steps_per_epoch
     opt = torch.optim.Adam(model.parameters(), lr=LR)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=LR, total_steps=total, pct_start=0.05)
     rng = np.random.default_rng(seed)
     log = []
     t0 = time.time()
     step = 0
-    for ep in range(EPOCHS):
+    for ep in range(epochs):
         perm = rng.permutation(n)
         for s in range(steps_per_epoch):
             idx = np.sort(perm[s * BATCH:(s + 1) * BATCH])
@@ -113,9 +113,10 @@ def train(arm: str, seed: int, outdir="runs/x1"):
         log.append(dict(epoch=ep + 1, val=v, seconds=time.time() - t0))
         print(arm, seed, "VAL", ep + 1, v, flush=True)
     Path(outdir).mkdir(parents=True, exist_ok=True)
-    torch.save(model.state_dict(), f"{outdir}/{arm}-s{seed}.pt")
-    meta = dict(arm=arm, seed=seed, width=width, params=count(model), epochs=EPOCHS, batch=BATCH, lr=LR, log=log)
-    Path(f"{outdir}/{arm}-s{seed}.json").write_text(json.dumps(meta, indent=1))
+    tag = tag or f"{arm}-s{seed}"
+    torch.save(model.state_dict(), f"{outdir}/{tag}.pt")
+    meta = dict(arm=arm, seed=seed, width=width, params=count(model), epochs=epochs, batch=BATCH, lr=LR, log=log)
+    Path(f"{outdir}/{tag}.json").write_text(json.dumps(meta, indent=1))
     return meta
 
 

@@ -1,0 +1,30 @@
+{
+  "stage": "X5 does search amplify network quality or compensate for weak evaluation?",
+  "date": "2026-12-21",
+  "requested_by_user": "2026-12-21 08:14Z (question) and 10:48Z 'Do it'",
+  "nets": {
+    "G1": "G architecture and recipe, seed 1, trained 1 epoch instead of 4 (new; widens the quality range downward)",
+    "F2": "X2 arm, seed 1",
+    "F3": "X2 arm, seed 1",
+    "F1": "X2 arm, seed 1",
+    "G": "X1 G seed 1 (float)"
+  },
+  "net_quality_measure": "validation policy top-1 and value loss from training logs (independent of games)",
+  "budgets": "100, 200, 400, 800, 1600, 3200 nodes per move (fixed nodes, so float vs int8 speed is irrelevant; all nets run float on the C engine)",
+  "anchors": "Ethereal 14.00 (as X4: sha256 8027a04a..., Threads 1, Hash 16, MoveOverhead 10) limited to 32, 128, 512 and 2048 nodes per move",
+  "design": "every (net, budget) player plays every anchor on the same 30 openings, both colours (pick_openings seed 1100001): 30 players x 4 anchors x 60 games = 7,200 games",
+  "rating_fit": "Bradley-Terry (logistic, Elo scale, draws as half points) over all games jointly, anchors' ratings estimated too, Ethereal-512 fixed at 0. Uncertainty by bootstrap over the 30 openings (2,000 resamples, refit each time).",
+  "primary": {
+    "slope": "for each net, Elo gained per doubling of nodes = least-squares slope of rating on log2(nodes) over the six budgets",
+    "contrast": "slope(G) minus slope(weakest net by validation top-1)",
+    "verdicts": "AMPLIFIES if the 95% bootstrap interval of the contrast lies above 0; COMPENSATES if it lies below 0; otherwise not distinguished",
+    "supporting": "Spearman correlation between net quality (top-1) and slope across the 5 nets, reported with its bootstrap interval (5 points: descriptive only)"
+  },
+  "secondary": {
+    "equivalence_ratio": "for each weaker net, the node budget (interpolated in log2 nodes) at which its rating equals G at 400 nodes; reported as 'not reached' if beyond 3200",
+    "curvature": "per net, rating gain 100->400 vs 800->3200 nodes (diminishing returns)"
+  },
+  "rules": "X1 game rules (300-ply cap, adjudication on the mover's reported value as in X4); 4 game workers on 4 vCPU; seeds 1100001 never used before; no retuning after games; players or anchors are never added or dropped after games start",
+  "caveats_declared": "anchors are node-limited Ethereal, not equal time; ratings are on an anchor-relative scale, not real-world Elo; only one training seed per net",
+  "est_cpu": "G1 training ~5 min; games ~1-1.5 h"
+}
