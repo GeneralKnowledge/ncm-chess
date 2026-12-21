@@ -1,0 +1,28 @@
+{
+  "stage": "X3 int8 G at equal time",
+  "date": "2026-12-21",
+  "chosen_by_user": "2026-12-21 07:35Z card: Int8 G on the C engine",
+  "question": "Does running G's own weights with 8-bit integer dense layers make it stronger at equal wall-clock time, by evaluating faster without losing per-node quality?",
+  "reference": "G seed 1 float32 on the C engine (runs/fast/G-s1.bin), as in X2",
+  "arm": {
+    "G-q8": "same weights; dense layers W2, W3, policy q/k rows and value hidden layer as int8 rows with one symmetric scale per row; activations quantised after ReLU to uint8 with one scale per vector (max/255); int32 accumulation (AVX-512 VNNI); first layer (incremental float accumulator) and final value layer stay float. Post-training quantisation only: no retraining, no calibration data, no tuning."
+  },
+  "parity_checks_before_games": {
+    "positions": "2,000 positions (book openings + 0-40 random plies, generator seed 7)",
+    "report": "max and mean |dvalue|, mean total-variation distance of priors, top-prior agreement, search move agreement at 400 nodes on 300 of them",
+    "abort_rule": "if top-prior agreement < 95% the games are not played and the scheme is reported as failed"
+  },
+  "primary": {
+    "pairing": "G-q8 vs G",
+    "budget": "0.15 s per move",
+    "openings": "pick_openings(seed=1080001, n=200), both colours (400 games)",
+    "gate": "G-q8 'stronger at equal time' if the pentanomial 95% interval of its Elo vs G lies above 0 (one test)"
+  },
+  "secondary": {
+    "equal_nodes": "400 nodes, seed 1080002, 100 pairs: quality cost of quantisation; reported as 'no measurable loss' only if the lower bound is above -20",
+    "short_time": "0.05 s per move, seed 1080003, 100 pairs",
+    "speed": "nodes/s, 2,000-node searches from 30 openings (scripts/fast_nps.py)"
+  },
+  "rules": "X1 game rules, 4 game workers on 4 vCPU, smart pruning off, unbatched evaluation for both; no changes after games",
+  "est_cpu": "about 1.5 h"
+}
